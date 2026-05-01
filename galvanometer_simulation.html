@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moving Coil Galvanometer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;1,300&family=JetBrains+Mono:wght@300;400&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#1a2236;--ink-l:#3d5070;--muted:#7a90aa;
+  --red:#d63a2a;--blue:#1a5fb4;--green:#2e7d32;--amber:#c67000;
+  --bg:#f4f6fa;
+}
+body{background:var(--bg);font-family:'Crimson Pro',serif;overflow:hidden;height:100vh;width:100vw}
+#c{display:block;width:100vw;height:100vh}
+
+/* CURRENT DISPLAY */
+.disp{position:fixed;top:26px;left:32px;pointer-events:none}
+.disp .big{font:italic 300 48px/1 'Crimson Pro',serif;color:var(--ink)}
+.disp .unit{font:300 10px/1 'JetBrains Mono',monospace;color:var(--muted);margin-top:4px;letter-spacing:.5px}
+.disp .th{font:400 13px/1 'JetBrains Mono',monospace;color:var(--amber);margin-top:6px}
+
+/* TITLE */
+.ttl{position:fixed;top:26px;right:32px;text-align:right;pointer-events:none}
+.ttl h1{font:300 17px/1 'Crimson Pro',serif;color:var(--ink);letter-spacing:.3px}
+.ttl p{font:300 10px/1 'JetBrains Mono',monospace;color:var(--muted);margin-top:5px;letter-spacing:.3px}
+
+/* HINT */
+.hint{position:fixed;top:26px;left:50%;transform:translateX(-50%);font:300 10px/1 'JetBrains Mono',monospace;color:var(--muted);pointer-events:none;letter-spacing:.4px;transition:color .3s}
+.hint.glow{color:var(--blue)}
+
+/* CONTROLS */
+.ctrl{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;background:rgba(255,255,255,.88);border:1px solid rgba(26,34,54,.12);border-radius:36px;padding:10px 24px;backdrop-filter:blur(10px);box-shadow:0 3px 20px rgba(26,34,54,.09)}
+.cl{font:300 9px/1 'JetBrains Mono',monospace;color:var(--muted);letter-spacing:.6px}
+.cv{font:400 11px/1 'JetBrains Mono',monospace;color:var(--ink);min-width:44px;text-align:right}
+input[type=range]{-webkit-appearance:none;width:100px;height:2px;background:rgba(26,34,54,.15);border-radius:99px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--ink);cursor:pointer;border:2px solid white;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+.div{width:1px;height:22px;background:rgba(26,34,54,.1)}
+.pols{display:flex;gap:5px}
+.pb{width:27px;height:27px;border-radius:50%;border:1.5px solid rgba(26,34,54,.18);background:transparent;cursor:pointer;font:400 13px/1 'JetBrains Mono',monospace;color:var(--muted);display:flex;align-items:center;justify-content:center;transition:all .2s}
+.pb.ap{border-color:var(--red);color:var(--red);background:rgba(214,58,42,.06)}
+.pb.an{border-color:var(--blue);color:var(--blue);background:rgba(26,95,180,.06)}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(244,246,250,.94);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:100}
+.ov.open{display:flex}
+.mb{background:#fff;border:1px solid rgba(26,34,54,.1);border-radius:3px;padding:36px 40px;width:700px;max-width:93vw;max-height:88vh;overflow-y:auto;box-shadow:0 10px 50px rgba(26,34,54,.1);position:relative}
+.mc{position:absolute;top:14px;right:18px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--muted);font-family:'Crimson Pro',serif;line-height:1}
+.mc:hover{color:var(--ink)}
+.mt{font:italic 300 22px/1 'Crimson Pro',serif;color:var(--ink);margin-bottom:4px}
+.ms{font:300 9px/1 'JetBrains Mono',monospace;color:var(--muted);letter-spacing:1.2px;margin-bottom:28px}
+.tabs{display:flex;border-bottom:1.5px solid rgba(26,34,54,.1);margin-bottom:24px}
+.tb{padding:7px 18px;border:none;background:none;font:400 14px/1 'Crimson Pro',serif;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1.5px;transition:all .15s}
+.tb.a{color:var(--ink);border-bottom-color:var(--ink)}
+.pan{display:none}.pan.a{display:flex;gap:30px;align-items:flex-start}
+.xt{flex:1}
+.xt h3{font:400 16px/1.3 'Crimson Pro',serif;margin-bottom:8px;color:var(--ink)}
+.xt p{font:300 13.5px/1.75 'Crimson Pro',serif;color:var(--ink-l);margin-bottom:9px}
+.formula{font:400 12px/1.5 'JetBrains Mono',monospace;color:var(--amber);background:rgba(198,112,0,.07);padding:7px 12px;border-radius:2px;border-left:2px solid var(--amber);margin-bottom:9px}
+
+/* Animations for modal SVGs */
+@keyframes cw  {0%{transform:rotate(-42deg)}50%{transform:rotate(42deg)}100%{transform:rotate(-42deg)}}
+@keyframes ccw {0%{transform:rotate(42deg)}50%{transform:rotate(-42deg)}100%{transform:rotate(42deg)}}
+.ncw {animation:cw  2.6s ease-in-out infinite;transform-origin:100px 100px}
+.nccw{animation:ccw 2.6s ease-in-out infinite;transform-origin:100px 100px}
+@keyframes flowA{to{stroke-dashoffset:-24}}
+@keyframes flowB{to{stroke-dashoffset:24}}
+.fa{stroke-dasharray:7 5;animation:flowA .85s linear infinite}
+.fb{stroke-dasharray:7 5;animation:flowB .85s linear infinite}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="disp">
+  <div class="big" id="bigI">0.0</div>
+  <div class="unit">MICROAMPERES</div>
+  <div class="th" id="bigT">θ = 0.0°</div>
+</div>
+
+<div class="ttl">
+  <h1>Moving Coil Galvanometer</h1>
+  <p>drag to orbit · scroll to zoom · click core to explore inside</p>
+</div>
+
+<div class="hint" id="hint">⌁ interactive 3d diagram</div>
+
+<!-- Controls -->
+<div class="ctrl">
+  <span class="cl">CURRENT</span>
+  <input type="range" id="sI" min="0" max="100" value="0">
+  <span class="cv" id="lI">0 μA</span>
+  <div class="div"></div>
+  <span class="cl">POLARITY</span>
+  <div class="pols">
+    <button class="pb ap" id="bP" onclick="setPol(1)">+</button>
+    <button class="pb"    id="bN" onclick="setPol(-1)">−</button>
+  </div>
+  <div class="div"></div>
+  <span class="cl">FIELD B</span>
+  <input type="range" id="sB" min="20" max="100" value="60">
+  <span class="cv" id="lB">60 mT</span>
+  <div class="div"></div>
+  <span class="cl">TURNS N</span>
+  <input type="range" id="sN" min="50" max="300" value="120" step="10">
+  <span class="cv" id="lN">120</span>
+</div>
+
+<!-- Modal -->
+<div class="ov" id="ov">
+ <div class="mb">
+  <button class="mc" onclick="closeM()">×</button>
+  <div class="mt">Inside the Galvanometer</div>
+  <div class="ms">CROSS-SECTION · SOFT IRON CORE & RADIAL FIELD</div>
+  <div class="tabs">
+    <button class="tb a" onclick="mTab('field',this)">Radial Field</button>
+    <button class="tb"   onclick="mTab('cw',this)">Clockwise ↻</button>
+    <button class="tb"   onclick="mTab('ccw',this)">Anti-Clockwise ↺</button>
+  </div>
+
+  <!-- FIELD PANEL -->
+  <div class="pan a" id="p-field">
+    <svg width="200" height="200" viewBox="0 0 200 200" style="flex-shrink:0;display:block">
+      <defs>
+        <marker id="aB" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L7 4L1 6" fill="none" stroke="#1a5fb4" stroke-width="1.3" stroke-linecap="round"/>
+        </marker>
+        <marker id="aG" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L7 4L1 6" fill="none" stroke="#2e7d32" stroke-width="1.3" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <circle cx="100" cy="100" r="93" fill="#f8fafb" stroke="#c8d4e4" stroke-width="1"/>
+      <!-- N pole -->
+      <path d="M5 65 Q5 28 36 28 L36 172 Q5 172 5 135Z" fill="#fdecea" stroke="#d63a2a" stroke-width="1.5"/>
+      <text x="21" y="103" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="12" fill="#d63a2a">N</text>
+      <!-- S pole -->
+      <path d="M195 65 Q195 28 164 28 L164 172 Q195 172 195 135Z" fill="#e8eefc" stroke="#1a5fb4" stroke-width="1.5"/>
+      <text x="179" y="103" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="12" fill="#1a5fb4">S</text>
+      <!-- Core -->
+      <circle cx="100" cy="100" r="30" fill="#dde3ed" stroke="#5a6a82" stroke-width="1.5"/>
+      <text x="100" y="98" text-anchor="middle" font-family="'Crimson Pro',serif" font-size="10" font-style="italic" fill="#5a6a82">soft iron</text>
+      <text x="100" y="110" text-anchor="middle" font-family="'Crimson Pro',serif" font-size="10" font-style="italic" fill="#5a6a82">core</text>
+      <!-- Radial field lines -->
+      <line x1="40" y1="100" x2="68" y2="100" stroke="#1a5fb4" stroke-width="1.1" marker-end="url(#aB)"/>
+      <line x1="160" y1="100" x2="132" y2="100" stroke="#1a5fb4" stroke-width="1.1" marker-end="url(#aB)"/>
+      <line x1="43" y1="78"  x2="68"  y2="90"  stroke="#1a5fb4" stroke-width="1" marker-end="url(#aB)"/>
+      <line x1="43" y1="122" x2="68"  y2="110" stroke="#1a5fb4" stroke-width="1" marker-end="url(#aB)"/>
+      <line x1="157" y1="78"  x2="132" y2="90"  stroke="#1a5fb4" stroke-width="1" marker-end="url(#aB)"/>
+      <line x1="157" y1="122" x2="132" y2="110" stroke="#1a5fb4" stroke-width="1" marker-end="url(#aB)"/>
+      <!-- Coil cross-sections (in gap) -->
+      <circle cx="70" cy="100" r="9" fill="white" stroke="#c67000" stroke-width="1.5"/>
+      <line x1="64" y1="94" x2="76" y2="106" stroke="#c67000" stroke-width="1.5"/>
+      <line x1="76" y1="94" x2="64" y2="106" stroke="#c67000" stroke-width="1.5"/>
+      <circle cx="130" cy="100" r="9" fill="white" stroke="#c67000" stroke-width="1.5"/>
+      <circle cx="130" cy="100" r="3.5" fill="#c67000"/>
+      <text x="70"  y="120" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="8" fill="#c67000">⊗</text>
+      <text x="130" y="120" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="8" fill="#c67000">⊙</text>
+      <!-- Force arrows -->
+      <line x1="70" y1="88" x2="70" y2="70" stroke="#2e7d32" stroke-width="2" marker-end="url(#aG)"/>
+      <line x1="130" y1="112" x2="130" y2="130" stroke="#2e7d32" stroke-width="2" marker-end="url(#aG)"/>
+      <text x="54"  y="67"  font-family="'JetBrains Mono',monospace" font-size="8" fill="#2e7d32">F ↑</text>
+      <text x="134" y="142" font-family="'JetBrains Mono',monospace" font-size="8" fill="#2e7d32">F ↓</text>
+    </svg>
+    <div class="xt">
+      <h3>Why the scale is linear</h3>
+      <p>The concave pole faces and cylindrical iron core create a <em>radial field</em> — lines always point radially, so the coil plane is always perpendicular to B regardless of deflection angle.</p>
+      <div class="formula">τ = N·A·B·I·sin 90° = N·A·B·I</div>
+      <p>At equilibrium the restoring spring torque balances the magnetic torque:</p>
+      <div class="formula">k·θ = N·A·B·I  →  θ = (NAB/k)·I</div>
+      <p>Deflection is directly proportional to I — giving a perfectly linear, uniform scale on the meter face.</p>
+    </div>
+  </div>
+
+  <!-- CW PANEL -->
+  <div class="pan" id="p-cw">
+    <svg width="200" height="200" viewBox="0 0 200 200" style="flex-shrink:0;display:block">
+      <defs>
+        <marker id="aR" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L7 4L1 6" fill="none" stroke="#d63a2a" stroke-width="1.3" stroke-linecap="round"/>
+        </marker>
+        <marker id="aG2" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L7 4L1 6" fill="none" stroke="#2e7d32" stroke-width="1.3" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <circle cx="100" cy="100" r="93" fill="#f8fafb" stroke="#c8d4e4" stroke-width="1"/>
+      <path d="M5 65 Q5 28 36 28 L36 172 Q5 172 5 135Z" fill="#fdecea" stroke="#d63a2a" stroke-width="1.5"/>
+      <text x="21" y="103" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="12" fill="#d63a2a">N</text>
+      <path d="M195 65 Q195 28 164 28 L164 172 Q195 172 195 135Z" fill="#e8eefc" stroke="#1a5fb4" stroke-width="1.5"/>
+      <text x="179" y="103" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="12" fill="#1a5fb4">S</text>
+      <circle cx="100" cy="100" r="30" fill="#dde3ed" stroke="#5a6a82" stroke-width="1.5"/>
+      <!-- Animated coil group -->
+      <g class="ncw">
+        <rect x="84" y="38" width="32" height="124" rx="2" fill="none" stroke="#c67000" stroke-width="2"/>
+        <!-- Pointer -->
+        <line x1="100" y1="100" x2="100" y2="22" stroke="#1a2236" stroke-width="2.2" stroke-linecap="round"/>
+        <polygon points="100,15 95.5,26 104.5,26" fill="#1a2236"/>
+        <!-- L wire: INTO page -->
+        <circle cx="84" cy="100" r="7.5" fill="white" stroke="#c67000" stroke-width="1.5"/>
+        <line x1="79" y1="95" x2="89" y2="105" stroke="#c67000" stroke-width="1.5"/>
+        <line x1="89" y1="95" x2="79" y2="105" stroke="#c67000" stroke-width="1.5"/>
+        <!-- R wire: OUT of page -->
+        <circle cx="116" cy="100" r="7.5" fill="white" stroke="#c67000" stroke-width="1.5"/>
+        <circle cx="116" cy="100" r="3" fill="#c67000"/>
+      </g>
+      <!-- Force labels outside animated group -->
+      <text x="40" y="72" font-family="'JetBrains Mono',monospace" font-size="9" fill="#2e7d32">F↑</text>
+      <text x="148" y="134" font-family="'JetBrains Mono',monospace" font-size="9" fill="#2e7d32">F↓</text>
+      <!-- CW arc -->
+      <path d="M120 52 A 35 35 0 0 1 152 84" fill="none" stroke="#d63a2a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#aR)"/>
+      <text x="155" y="78" font-family="'JetBrains Mono',monospace" font-size="9" fill="#d63a2a">↻CW</text>
+      <!-- Current flow in external circuit -->
+      <path d="M84 170 Q84 185 100 185 Q116 185 116 170" fill="none" stroke="#c67000" stroke-width="1.5" class="fa"/>
+    </svg>
+    <div class="xt">
+      <h3>Clockwise Deflection</h3>
+      <p>Positive current enters the left terminal. By Fleming's Left Hand Rule — field B points left-to-right, current is into the page on the left arm:</p>
+      <div class="formula">F = BIL  →  F_left ↑,  F_right ↓</div>
+      <p>This couple produces a <em>clockwise torque</em> when viewed from the front. The pointer swings right. The phosphor bronze spring winds up, accumulating restoring torque.</p>
+      <p>Needle stops when: k·θ = N·A·B·I</p>
+      <div class="formula">θ_cw = +N·A·B·I / k</div>
+    </div>
+  </div>
+
+  <!-- CCW PANEL -->
+  <div class="pan" id="p-ccw">
+    <svg width="200" height="200" viewBox="0 0 200 200" style="flex-shrink:0;display:block">
+      <defs>
+        <marker id="aB2" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M1 2L7 4L1 6" fill="none" stroke="#1a5fb4" stroke-width="1.3" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <circle cx="100" cy="100" r="93" fill="#f8fafb" stroke="#c8d4e4" stroke-width="1"/>
+      <path d="M5 65 Q5 28 36 28 L36 172 Q5 172 5 135Z" fill="#fdecea" stroke="#d63a2a" stroke-width="1.5"/>
+      <text x="21" y="103" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="12" fill="#d63a2a">N</text>
+      <path d="M195 65 Q195 28 164 28 L164 172 Q195 172 195 135Z" fill="#e8eefc" stroke="#1a5fb4" stroke-width="1.5"/>
+      <text x="179" y="103" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="12" fill="#1a5fb4">S</text>
+      <circle cx="100" cy="100" r="30" fill="#dde3ed" stroke="#5a6a82" stroke-width="1.5"/>
+      <g class="nccw">
+        <rect x="84" y="38" width="32" height="124" rx="2" fill="none" stroke="#1a5fb4" stroke-width="2"/>
+        <line x1="100" y1="100" x2="100" y2="22" stroke="#1a2236" stroke-width="2.2" stroke-linecap="round"/>
+        <polygon points="100,15 95.5,26 104.5,26" fill="#1a2236"/>
+        <!-- L wire: OUT of page -->
+        <circle cx="84" cy="100" r="7.5" fill="white" stroke="#1a5fb4" stroke-width="1.5"/>
+        <circle cx="84" cy="100" r="3" fill="#1a5fb4"/>
+        <!-- R wire: INTO page -->
+        <circle cx="116" cy="100" r="7.5" fill="white" stroke="#1a5fb4" stroke-width="1.5"/>
+        <line x1="111" y1="95" x2="121" y2="105" stroke="#1a5fb4" stroke-width="1.5"/>
+        <line x1="121" y1="95" x2="111" y2="105" stroke="#1a5fb4" stroke-width="1.5"/>
+      </g>
+      <text x="40" y="134" font-family="'JetBrains Mono',monospace" font-size="9" fill="#2e7d32">F↓</text>
+      <text x="148" y="72"  font-family="'JetBrains Mono',monospace" font-size="9" fill="#2e7d32">F↑</text>
+      <!-- CCW arc -->
+      <path d="M80 52 A 35 35 0 0 0 48 84" fill="none" stroke="#1a5fb4" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#aB2)"/>
+      <text x="18" y="78" font-family="'JetBrains Mono',monospace" font-size="9" fill="#1a5fb4">CCW↺</text>
+      <!-- Current flow reversed -->
+      <path d="M116 170 Q116 185 100 185 Q84 185 84 170" fill="none" stroke="#1a5fb4" stroke-width="1.5" class="fb"/>
+    </svg>
+    <div class="xt">
+      <h3>Anti-Clockwise Deflection</h3>
+      <p>Current is reversed — it now enters the right terminal. The current direction in both coil arms flips completely:</p>
+      <div class="formula">F_left ↓,  F_right ↑</div>
+      <p>The torque direction reverses, producing <em>anti-clockwise</em> rotation. The pointer swings to the left of zero.</p>
+      <p>A centre-zero galvanometer can detect both polarities — vital for use as a null detector in a Wheatstone bridge.</p>
+      <div class="formula">θ_ccw = −N·A·B·I / k</div>
+    </div>
+  </div>
+
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* STATE */
+const S={current:0,pol:1,B:60,N:120,k:6,A:0.001,theta:0,tgt:0};
+function calcTgt(){const I=S.current*S.pol*1e-6,B=S.B*1e-3,tau=S.N*S.A*B*I;return Math.max(-Math.PI/2,Math.min(Math.PI/2,tau/S.k))}
+
+/* RENDERER */
+const cv=document.getElementById('c');
+const rend=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false});
+rend.setPixelRatio(Math.min(devicePixelRatio,2));
+rend.setClearColor(0xf4f6fa,1);
+
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(42,1,0.1,60);
+cam.position.set(4.2,2.6,5.4);
+cam.lookAt(0,0.2,0);
+
+/* LIGHTS */
+scene.add(new THREE.AmbientLight(0xffffff,0.72));
+const sun=new THREE.DirectionalLight(0xffffff,0.85);
+sun.position.set(5,9,5);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xd0e4ff,0.35);
+fill.position.set(-4,2,-3);scene.add(fill);
+
+/* 3D GRID */
+const grid=new THREE.GridHelper(14,28,0xb0bece,0xb0bece);
+grid.position.y=-1.55;
+grid.material.opacity=0.38;grid.material.transparent=true;
+scene.add(grid);
+
+/* Thin vertical guide lines for depth feel */
+for(let x=-3;x<=3;x+=1.5){
+  for(let z=-3;z<=3;z+=1.5){
+    const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,-1.55,z),new THREE.Vector3(x,2.8,z)]);
+    scene.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:0xc8d4e4,transparent:true,opacity:0.1})));
+  }
+}
+
+/* MATERIALS */
+const Lam=c=>new THREE.MeshLambertMaterial({color:c});
+const mYoke=Lam(0x8a9ab8),mN=Lam(0xd63a2a),mS=Lam(0x1a5fb4);
+const mCore=Lam(0xa8b4c8),mCoil=Lam(0xc67000),mCoilW=Lam(0xe09030);
+const mPtr=Lam(0x1a2236),mSpr=Lam(0xb85800);
+
+/* MAGNET */
+const mag=new THREE.Group();
+const yoke=new THREE.Mesh(new THREE.BoxGeometry(2.7,0.42,0.44),mYoke);
+yoke.position.y=0.97;mag.add(yoke);
+function arm(x,faceMat){
+  const a=new THREE.Mesh(new THREE.BoxGeometry(0.44,2.05,0.44),mYoke);
+  a.position.set(x,-0.04,0);mag.add(a);
+  const f=new THREE.Mesh(new THREE.BoxGeometry(0.07,1.5,0.44),faceMat);
+  f.position.set(x+(x>0?-0.23:0.23),-0.04,0);mag.add(f);
+}
+arm(-1.13,mN);arm(1.13,mS);
+scene.add(mag);
+
+/* N / S text sprites using canvas */
+function makeLabel(txt,col){
+  const c2=document.createElement('canvas');c2.width=64;c2.height=64;
+  const ctx=c2.getContext('2d');
+  ctx.fillStyle=col;ctx.font='bold 40px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(txt,32,32);
+  const tex=new THREE.CanvasTexture(c2);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  s.scale.set(0.28,0.28,1);return s;
+}
+const lblN=makeLabel('N','#d63a2a');lblN.position.set(-1.42,0,0.25);scene.add(lblN);
+const lblS=makeLabel('S','#1a5fb4');lblS.position.set(1.42,0,0.25);scene.add(lblS);
+
+/* SOFT IRON CORE — clickable */
+const coreMesh=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.78,32),mCore.clone());
+coreMesh.rotation.x=Math.PI/2;coreMesh.name='core';
+scene.add(coreMesh);
+const ringMat=new THREE.MeshBasicMaterial({color:0x1a5fb4,transparent:true,opacity:0});
+const ring=new THREE.Mesh(new THREE.TorusGeometry(0.36,0.022,8,48),ringMat);
+ring.rotation.x=Math.PI/2;scene.add(ring);
+
+/* COIL GROUP */
+const coilGrp=new THREE.Group();
+const sideG=new THREE.BoxGeometry(0.052,0.92,0.56);
+[-0.37,0.37].forEach(x=>{const m=new THREE.Mesh(sideG,mCoil);m.position.x=x;coilGrp.add(m)});
+[0.48,-0.48].forEach(y=>{const m=new THREE.Mesh(new THREE.BoxGeometry(0.79,0.052,0.56),mCoil);m.position.y=y;coilGrp.add(m)});
+// Winding lines
+for(let i=0;i<5;i++){
+  const off=(i-2)*0.085;
+  [-0.3,0.3].forEach(z=>{
+    const w=new THREE.Mesh(new THREE.BoxGeometry(0.74,0.016,0.012),mCoilW);
+    w.position.set(0,off,z);coilGrp.add(w);
+  });
+}
+// Pointer
+const ptr=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.005,1.1,6),mPtr);
+ptr.position.y=1.0;coilGrp.add(ptr);
+const ptrTip=new THREE.Mesh(new THREE.SphereGeometry(0.016,5,5),mPtr);
+ptrTip.position.y=1.56;coilGrp.add(ptrTip);
+// Springs
+function spring(yOff){
+  const pts=[];
+  for(let i=0;i<=72;i++){const a=(i/72)*Math.PI*6,r=0.075+0.03*(i/72);pts.push(new THREE.Vector3(Math.cos(a)*r,yOff+(i/72)*0.09-0.045,Math.sin(a)*r))}
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),72,0.007,5,false),mSpr);
+}
+coilGrp.add(spring(0.5),spring(-0.5));
+scene.add(coilGrp);
+
+/* EXTERNAL CIRCUIT WIRES */
+const wMat=(c)=>new THREE.LineBasicMaterial({color:c,transparent:true,opacity:.7,linewidth:2});
+function wire(pts,c){const g=new THREE.BufferGeometry().setFromPoints(pts);return new THREE.Line(g,wMat(c))}
+
+const lPts=[new THREE.Vector3(-0.37,0.52,0),new THREE.Vector3(-0.37,0.82,0),new THREE.Vector3(-1.15,0.82,0),new THREE.Vector3(-1.15,-0.88,0),new THREE.Vector3(-0.37,-0.88,0),new THREE.Vector3(-0.37,-0.52,0)];
+const rPts=[new THREE.Vector3(0.37,0.52,0),new THREE.Vector3(0.37,0.82,0),new THREE.Vector3(1.15,0.82,0),new THREE.Vector3(1.15,-0.88,0),new THREE.Vector3(0.37,-0.88,0),new THREE.Vector3(0.37,-0.52,0)];
+const wL=wire(lPts,0xd63a2a),wR=wire(rPts,0x1a5fb4);
+scene.add(wL,wR);
+
+/* FLOW PARTICLES */
+function mkParticles(pts,col,n){
+  return Array.from({length:n},(_,i)=>{
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.04,6,6),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.8}));
+    scene.add(m);return{m,t:i/n,pts};
+  });
+}
+const pL=mkParticles(lPts,0xd63a2a,6);
+const pR=mkParticles(rPts,0x1a5fb4,6);
+
+function lerp3(pts,t){
+  t=((t%1)+1)%1;
+  const seg=Math.floor(t*(pts.length-1)),f=t*(pts.length-1)-seg;
+  if(seg>=pts.length-1)return pts[pts.length-1].clone();
+  return pts[seg].clone().lerp(pts[seg+1],f);
+}
+
+/* FIELD LINES */
+for(let y=-0.36;y<=0.36;y+=0.18){
+  const pts=[new THREE.Vector3(-0.78,y,0.12),new THREE.Vector3(0.78,y,0.12)];
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1a5fb4,transparent:true,opacity:0.18})));
+}
+
+/* FORCE ARROWS */
+const fMat=new THREE.MeshBasicMaterial({color:0x2e7d32,transparent:true,opacity:.85});
+const fArrows=[-1,1].map(side=>{
+  const g=new THREE.Group();
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(0.055,0.2,7),fMat.clone());
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.28,7),fMat.clone());
+  shaft.position.y=-0.14;cone.position.y=0.1;
+  g.add(cone,shaft);scene.add(g);
+  return{g,side};
+});
+
+/* ORBIT */
+let drag=false,lx=0,ly=0,az=0.7,el=0.48,dist=7.0;
+function updCam(){cam.position.set(dist*Math.cos(el)*Math.sin(az),dist*Math.sin(el),dist*Math.cos(el)*Math.cos(az));cam.lookAt(0,0.2,0)}
+updCam();
+cv.addEventListener('mousedown',e=>{drag=true;lx=e.clientX;ly=e.clientY});
+cv.addEventListener('mousemove',e=>{
+  if(drag){az+=(e.clientX-lx)*.009;el+=(e.clientY-ly)*.006;el=Math.max(-0.12,Math.min(1.1,el));lx=e.clientX;ly=e.clientY;updCam()}
+  // raycasting for hover
+  mouse.x=((e.clientX-cv.getBoundingClientRect().left)/cv.clientWidth)*2-1;
+  mouse.y=-((e.clientY-cv.getBoundingClientRect().top)/cv.clientHeight)*2+1;
+  rc.setFromCamera(mouse,cam);
+  const h=rc.intersectObject(coreMesh);
+  if(h.length){if(!hov){hov=true;cv.style.cursor='pointer';document.getElementById('hint').classList.add('glow');document.getElementById('hint').textContent='⊙ click core to explore inside'}}
+  else{if(hov){hov=false;cv.style.cursor='default';document.getElementById('hint').classList.remove('glow');document.getElementById('hint').textContent='⌁ interactive 3d diagram'}}
+});
+cv.addEventListener('mouseup',()=>drag=false);
+cv.addEventListener('wheel',e=>{dist=Math.max(3.5,Math.min(11,dist+e.deltaY*.007));updCam()});
+cv.addEventListener('touchstart',e=>{drag=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY},{passive:true});
+cv.addEventListener('touchmove',e=>{if(!drag)return;az+=(e.touches[0].clientX-lx)*.009;el+=(e.touches[0].clientY-ly)*.006;el=Math.max(-0.12,Math.min(1.1,el));lx=e.touches[0].clientX;ly=e.touches[0].clientY;updCam()},{passive:true});
+cv.addEventListener('touchend',()=>drag=false);
+
+/* CLICK → MODAL */
+const rc=new THREE.Raycaster(),mouse=new THREE.Vector2();
+let hov=false;
+cv.addEventListener('click',e=>{
+  mouse.x=((e.clientX-cv.getBoundingClientRect().left)/cv.clientWidth)*2-1;
+  mouse.y=-((e.clientY-cv.getBoundingClientRect().top)/cv.clientHeight)*2+1;
+  rc.setFromCamera(mouse,cam);
+  if(rc.intersectObject(coreMesh).length)openM();
+});
+
+function openM(){document.getElementById('ov').classList.add('open')}
+function closeM(){document.getElementById('ov').classList.remove('open')}
+function mTab(name,btn){
+  document.querySelectorAll('.pan').forEach(p=>p.classList.remove('a'));
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('a'));
+  document.getElementById('p-'+name).classList.add('a');
+  btn.classList.add('a');
+}
+document.getElementById('ov').addEventListener('click',e=>{if(e.target===document.getElementById('ov'))closeM()});
+
+/* CONTROLS */
+document.getElementById('sI').addEventListener('input',function(){S.current=+this.value;document.getElementById('lI').textContent=S.current+' μA';S.tgt=calcTgt()});
+document.getElementById('sB').addEventListener('input',function(){S.B=+this.value;document.getElementById('lB').textContent=S.B+' mT';S.tgt=calcTgt()});
+document.getElementById('sN').addEventListener('input',function(){S.N=+this.value;document.getElementById('lN').textContent=S.N;S.tgt=calcTgt()});
+function setPol(p){S.pol=p;document.getElementById('bP').className='pb'+(p>0?' ap':'');document.getElementById('bN').className='pb'+(p<0?' an':'');S.tgt=calcTgt()}
+
+/* RESIZE */
+function resize(){const w=innerWidth,h=innerHeight;rend.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+window.addEventListener('resize',resize);resize();
+
+/* ANIMATE */
+let T=0;
+(function loop(){
+  requestAnimationFrame(loop);
+  T+=0.016;
+
+  S.theta+=(S.tgt-S.theta)*0.07;
+  coilGrp.rotation.z=S.theta;
+
+  // Readouts
+  document.getElementById('bigI').textContent=Math.abs(S.current*S.pol).toFixed(1);
+  document.getElementById('bigT').textContent='θ = '+(S.theta*180/Math.PI).toFixed(1)+'°';
+
+  // Particles
+  const spd=0.004+Math.abs(S.current)/100*0.024;
+  const vis=S.current>0;
+  pL.forEach((p,i)=>{p.t=(p.t+spd*S.pol+1)%1;const pos=lerp3(p.pts,p.t);p.m.position.copy(pos);p.m.visible=vis;p.m.material.opacity=0.45+0.5*Math.sin((p.t+i*.2)*Math.PI*2)});
+  pR.forEach((p,i)=>{p.t=(p.t-spd*S.pol+1)%1;const pos=lerp3(p.pts,p.t);p.m.position.copy(pos);p.m.visible=vis;p.m.material.opacity=0.45+0.5*Math.sin((p.t+i*.2)*Math.PI*2)});
+  wL.material.opacity=vis?.7:.18;
+  wR.material.opacity=vis?.7:.18;
+
+  // Force arrows
+  const fsc=Math.abs(S.current)/100;
+  fArrows.forEach(({g,side})=>{
+    const dir=S.pol*side;
+    g.rotation.z=S.theta+(dir>0?0:Math.PI);
+    g.position.x=side*0.38*Math.cos(S.theta);
+    g.position.y=-side*0.38*Math.sin(S.theta);
+    g.scale.setScalar(0.35+fsc*1.0);
+    g.visible=fsc>.03;
+    g.children.forEach(c=>c.material.opacity=0.55+0.42*Math.sin(T*2.8));
+  });
+
+  // Ring pulse
+  if(hov){ringMat.opacity=0.3+0.28*Math.sin(T*4);ring.rotation.z+=0.012}
+
+  rend.render(scene,cam);
+})();
+</script>
+</body>
+</html>
